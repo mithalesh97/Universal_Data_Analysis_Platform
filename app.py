@@ -3,6 +3,7 @@ import pandas as pd
 
 from src.loader import DataLoader
 from src.quality import DataQualityAnalyzer
+from src.cleaner import DataCleaner
 
 
 st.set_page_config(
@@ -35,6 +36,8 @@ if uploaded_file is not None:
         df = loader.load_csv(uploaded_file)
 
         quality = DataQualityAnalyzer(df)
+
+        cleaner = DataCleaner(df)
 
         st.success("Dataset loaded successfully!")
 
@@ -158,6 +161,146 @@ if uploaded_file is not None:
 
         else:
             st.success("No potential outliers detected.")    
+
+        # -------------------------
+        # Data Cleaning
+        # -------------------------
+
+        st.header("🧹 Data Cleaning")
+
+        st.write(
+            "Choose how DataLab should clean the dataset."
+        )
+        missing_strategy = st.selectbox(
+            "Missing Value Strategy",
+            [
+                "Do Nothing",
+                "Drop Rows",
+                "Fill Numeric Values with Mean",
+                "Fill Numeric Values with Median",
+                "Fill Values with Mode"
+            ]
+        )
+        strategy_map = {
+            "Do Nothing": "none",
+            "Drop Rows": "drop",
+            "Fill Numeric Values with Mean": "mean",
+            "Fill Numeric Values with Median": "median",
+            "Fill Values with Mode": "mode"
+        }
+
+        selected_strategy = strategy_map[missing_strategy]
+
+        remove_duplicates = st.checkbox(
+            "Remove duplicate rows"
+        )
+
+        remove_constant = st.checkbox(
+            "Remove constant columns"
+        )
+
+        remove_outlier = st.checkbox(
+            "Remove potential outliers"
+        )
+        if st.button("🧹 Clean Dataset"):
+
+            cleaner = DataCleaner(df)
+
+            removed_duplicates = 0
+            filled_missing = 0
+            removed_constants = []
+            removed_outliers = 0
+
+            # Missing values
+            if selected_strategy != "none":
+
+                filled_missing = cleaner.handle_missing_values(
+                    selected_strategy
+                )
+
+            # Duplicates
+            if remove_duplicates:
+
+                removed_duplicates = cleaner.remove_duplicates()
+
+            # Constant columns
+            if remove_constant:
+
+                removed_constants = (
+                    cleaner.remove_constant_columns()
+                )
+
+            # Outliers
+            if remove_outlier:
+
+                removed_outliers = cleaner.remove_outliers()
+
+            cleaned_df = cleaner.get_clean_data()
+
+            st.subheader("Before vs After")
+
+        comparison_col1, comparison_col2 = st.columns(2)
+
+        with comparison_col1:
+
+            st.write("Original Dataset")
+
+            st.write(
+                f"Rows: {len(df)}"
+            )
+
+            st.write(
+                f"Columns: {len(df.columns)}"
+            )
+
+        with comparison_col2:
+
+            st.write("Cleaned Dataset")
+
+            st.write(
+                f"Rows: {len(cleaned_df)}"
+            )
+
+            st.write(
+                f"Columns: {len(cleaned_df.columns)}"
+            )
+
+            st.success("Dataset cleaned successfully!")
+
+            st.subheader("Cleaning Summary")
+
+            col1, col2, col3, col4 = st.columns(4)
+
+            with col1:
+                st.metric(
+                    "Missing Values Handled",
+                    filled_missing
+                )
+
+            with col2:
+                st.metric(
+                    "Duplicates Removed",
+                    removed_duplicates
+                )
+
+            with col3:
+                st.metric(
+                    "Columns Removed",
+                    len(removed_constants)
+                )
+
+            with col4:
+                st.metric(
+                    "Outlier Rows Removed",
+                    removed_outliers
+                )
+
+            st.subheader("Cleaned Dataset")
+
+            st.dataframe(
+                cleaned_df,
+                use_container_width=True
+            )
         # -------------------------
         # Dataset Preview
         # -------------------------
