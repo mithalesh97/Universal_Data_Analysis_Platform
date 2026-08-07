@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 
 from src.loader import DataLoader
+from src.quality import DataQualityAnalyzer
 
 
 st.set_page_config(
@@ -33,6 +34,8 @@ if uploaded_file is not None:
     try:
         df = loader.load_csv(uploaded_file)
 
+        quality = DataQualityAnalyzer(df)
+
         st.success("Dataset loaded successfully!")
 
         # -------------------------
@@ -58,7 +61,103 @@ if uploaded_file is not None:
         with col4:
             duplicates = int(loader.get_duplicate_count())
             st.metric("Duplicate Rows", duplicates)
+        # -------------------------
+        # Data Quality
+        # -------------------------
 
+        st.header("🔎 Data Quality")
+
+        quality_score = quality.quality_score()
+
+        if quality_score >= 90:
+            st.success(f"Excellent Data Quality: {quality_score}/100")
+
+        elif quality_score >= 70:
+            st.warning(f"Good Data Quality: {quality_score}/100")
+
+        else:
+            st.error(f"Poor Data Quality: {quality_score}/100")
+
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            st.metric(
+                "Missing Values",
+                quality.total_missing_values()
+            )
+
+        with col2:
+            st.metric(
+                "Duplicate Rows",
+                quality.duplicate_rows()
+            )
+
+        with col3:
+            st.metric(
+                "Constant Columns",
+                len(quality.constant_columns())
+            )
+
+        with col4:
+            st.metric(
+                "Potential Outliers",
+                quality.total_outliers()
+            )
+
+            st.subheader("⚠️ Issues Found")
+
+        constant_columns = quality.constant_columns()
+
+        if constant_columns:
+            st.warning(
+                f"Constant columns: {', '.join(constant_columns)}"
+            )
+        else:
+            st.success("No constant columns detected.")
+
+
+        missing = quality.missing_values()
+
+        missing = missing[missing > 0]
+
+        if not missing.empty:
+
+            st.warning("Columns containing missing values:")
+
+            st.dataframe(
+                missing.rename("Missing Values"),
+                use_container_width=True
+            )
+
+        else:
+            st.success("No missing values detected.")
+
+
+        outliers = quality.outliers()
+
+        outliers = {
+            column: count
+            for column, count in outliers.items()
+            if count > 0
+        }
+
+        if outliers:
+
+            st.warning("Potential outliers detected:")
+
+            outlier_df = pd.DataFrame(
+                list(outliers.items()),
+                columns=["Column", "Outliers"]
+            )
+
+            st.dataframe(
+                outlier_df,
+                use_container_width=True
+            )
+
+        else:
+            st.success("No potential outliers detected.")    
         # -------------------------
         # Dataset Preview
         # -------------------------
