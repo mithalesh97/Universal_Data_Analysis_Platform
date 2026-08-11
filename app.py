@@ -1,9 +1,11 @@
+import plotly.express as px
 import streamlit as st
 import pandas as pd
 
 from src.loader import DataLoader
 from src.quality import DataQualityAnalyzer
 from src.cleaner import DataCleaner
+from src.statistics import StatisticsEngine
 
 
 st.set_page_config(
@@ -161,7 +163,111 @@ if uploaded_file is not None:
 
         else:
             st.success("No potential outliers detected.")    
+        # -------------------------
+        # Statistical Analysis
+        # -------------------------
 
+        st.header("📊 Statistical Analysis")
+
+        statistics = StatisticsEngine(df)
+        st.subheader("Variable Types")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            st.metric(
+                "Numerical",
+                len(statistics.numeric_columns())
+            )
+
+        with col2:
+            st.metric(
+                "Categorical",
+                len(statistics.categorical_columns())
+            )
+
+        with col3:
+            st.metric(
+                "Boolean",
+                len(statistics.boolean_columns())
+            )
+
+        with col4:
+            st.metric(
+                "Datetime",
+                len(statistics.datetime_columns())
+            )
+            st.subheader("Descriptive Statistics")
+
+        descriptive = statistics.descriptive_statistics()
+
+        if not descriptive.empty:
+
+            st.dataframe(
+                descriptive,
+                use_container_width=True
+            )
+
+        else:
+
+            st.info(
+                "No numerical columns found."
+            )
+            st.subheader("Mode")
+
+        mode = statistics.mode()
+
+        st.dataframe(
+            mode.rename("Mode"),
+            use_container_width=True
+        )
+        st.subheader("Covariance Matrix")
+
+        covariance = statistics.covariance_matrix()
+
+        if not covariance.empty:
+
+            st.dataframe(
+                covariance,
+                use_container_width=True
+            )
+
+        else:
+
+            st.info(
+                "Not enough numerical columns."
+            )
+            st.subheader("Correlation Matrix")
+
+        correlation = statistics.correlation_matrix()
+
+        if not correlation.empty:
+
+            st.dataframe(
+                correlation,
+                use_container_width=True
+            )
+
+        else:
+
+            st.info(
+                "Not enough numerical columns."
+            )
+        if not correlation.empty:
+
+            fig = px.imshow(
+                correlation,
+                text_auto=True,
+                color_continuous_scale="RdBu_r",
+                zmin=-1,
+                zmax=1,
+                title="Correlation Heatmap"
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
         # -------------------------
         # Data Cleaning
         # -------------------------
