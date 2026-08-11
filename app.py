@@ -8,6 +8,7 @@ from src.cleaner import DataCleaner
 from src.statistics import StatisticsEngine
 from src.visualizer import VisualizationEngine
 from src.recommendations import VisualizationRecommender
+from src.feature_intelligence import FeatureIntelligence
 
 
 st.set_page_config(
@@ -51,7 +52,7 @@ if uploaded_file is not None:
 
         st.header("Dataset Overview")
 
-        rows, columns = loader.get_shape()
+        rows, columns = df.shape
 
         col1, col2, col3, col4 = st.columns(4)
 
@@ -62,11 +63,11 @@ if uploaded_file is not None:
             st.metric("Columns", columns)
 
         with col3:
-            missing = int(loader.get_missing_values().sum())
+            missing = int(quality.total_missing_values())
             st.metric("Missing Values", missing)
 
         with col4:
-            duplicates = int(loader.get_duplicate_count())
+            duplicates = int(quality.duplicate_rows())
             st.metric("Duplicate Rows", duplicates)
         # -------------------------
         # Data Quality
@@ -363,9 +364,6 @@ if uploaded_file is not None:
                 st.info(
                     "You need at least two numerical columns."
                 )
-                categorical_columns = (
-            statistics.categorical_columns()
-        )
 
         elif chart_type == "Bar Chart":
 
@@ -467,6 +465,51 @@ if uploaded_file is not None:
                 "No visualization recommendations available."
             )
         # -------------------------
+        # Feature Intelligence
+        # -------------------------
+        features = FeatureIntelligence(df)
+        st.header("🧠 Feature Intelligence")
+
+        feature_analysis = features.analyze()
+
+        st.dataframe(
+            feature_analysis,
+            use_container_width=True
+        )
+
+        st.subheader("📋 Feature Summary")
+
+        role_counts = feature_analysis["Role"].value_counts()
+
+        st.dataframe(
+            role_counts.rename("Number of Columns"),
+            use_container_width=True
+        )
+        st.subheader("⚠️ Feature Warnings")
+
+        for _, row in feature_analysis.iterrows():
+
+            if row["Missing %"] > 30:
+
+                st.warning(
+                    f"{row['Column']} has "
+                    f"{row['Missing %']}% missing values."
+                )
+
+            if row["Role"] == "Identifier":
+
+                st.info(
+                    f"{row['Column']} appears to be an identifier "
+                    "and may not be useful as a predictive feature."
+                )
+
+            if row["Quality Score"] < 70:
+
+                st.warning(
+                    f"{row['Column']} has a low feature-quality "
+                    f"score: {row['Quality Score']}/100"
+                )
+        # -------------------------
         # Data Cleaning
         # -------------------------
 
@@ -543,68 +586,68 @@ if uploaded_file is not None:
 
             st.subheader("Before vs After")
 
-        comparison_col1, comparison_col2 = st.columns(2)
+            comparison_col1, comparison_col2 = st.columns(2)
 
-        with comparison_col1:
+            with comparison_col1:
 
-            st.write("Original Dataset")
+                st.write("Original Dataset")
 
-            st.write(
-                f"Rows: {len(df)}"
-            )
-
-            st.write(
-                f"Columns: {len(df.columns)}"
-            )
-
-        with comparison_col2:
-
-            st.write("Cleaned Dataset")
-
-            st.write(
-                f"Rows: {len(cleaned_df)}"
-            )
-
-            st.write(
-                f"Columns: {len(cleaned_df.columns)}"
-            )
-
-            st.success("Dataset cleaned successfully!")
-
-            st.subheader("Cleaning Summary")
-
-            col1, col2, col3, col4 = st.columns(4)
-
-            with col1:
-                st.metric(
-                    "Missing Values Handled",
-                    filled_missing
+                st.write(
+                    f"Rows: {len(df)}"
                 )
 
-            with col2:
-                st.metric(
-                    "Duplicates Removed",
-                    removed_duplicates
+                st.write(
+                    f"Columns: {len(df.columns)}"
                 )
 
-            with col3:
-                st.metric(
-                    "Columns Removed",
-                    len(removed_constants)
+            with comparison_col2:
+
+                st.write("Cleaned Dataset")
+
+                st.write(
+                    f"Rows: {len(cleaned_df)}"
                 )
 
-            with col4:
-                st.metric(
-                    "Outlier Rows Removed",
-                    removed_outliers
+                st.write(
+                    f"Columns: {len(cleaned_df.columns)}"
                 )
 
-            st.subheader("Cleaned Dataset")
+                st.success("Dataset cleaned successfully!")
 
-            st.dataframe(
-                cleaned_df,
-                use_container_width=True
-            )
+                st.subheader("Cleaning Summary")
+
+                col1, col2, col3, col4 = st.columns(4)
+
+                with col1:
+                    st.metric(
+                        "Missing Values Handled",
+                        filled_missing
+                    )
+
+                with col2:
+                    st.metric(
+                        "Duplicates Removed",
+                        removed_duplicates
+                    )
+
+                with col3:
+                    st.metric(
+                        "Columns Removed",
+                        len(removed_constants)
+                    )
+
+                with col4:
+                    st.metric(
+                        "Outlier Rows Removed",
+                        removed_outliers
+                    )
+
+                st.subheader("Cleaned Dataset")
+
+                st.dataframe(
+                    cleaned_df,
+                    use_container_width=True
+                )
         # -------------------------
         # Dataset Preview
         # -------------------------
@@ -622,10 +665,20 @@ if uploaded_file is not None:
 
         st.header("Column Information")
 
+        data_types = loader.get_data_types()
+        if data_types is None:
+            data_types = pd.Series(df.dtypes.astype(str).values, index=df.columns)
+
+        missing_values = loader.get_missing_values()
+        if missing_values is None:
+            missing_values = pd.Series(df.isna().sum().values, index=df.columns)
+        else:
+            missing_values = missing_values.reindex(df.columns).fillna(0)
+
         column_info = pd.DataFrame({
             "Column": loader.get_columns(),
-            "Data Type": loader.get_data_types().astype(str).values,
-            "Missing Values": loader.get_missing_values().values
+            "Data Type": pd.Series(data_types).astype(str).values,
+            "Missing Values": missing_values.values
         })
 
         st.dataframe(
