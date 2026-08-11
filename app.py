@@ -6,6 +6,8 @@ from src.loader import DataLoader
 from src.quality import DataQualityAnalyzer
 from src.cleaner import DataCleaner
 from src.statistics import StatisticsEngine
+from src.visualizer import VisualizationEngine
+from src.recommendations import VisualizationRecommender
 
 
 st.set_page_config(
@@ -267,6 +269,202 @@ if uploaded_file is not None:
             st.plotly_chart(
                 fig,
                 use_container_width=True
+            )
+        # -------------------------
+        # Visualization
+        # -------------------------
+        
+        visualizer = VisualizationEngine(df)
+        st.header("📈 Data Visualization")
+        chart_type = st.selectbox(
+            "Choose Visualization",
+            [
+                "Histogram",
+                "Box Plot",
+                "Scatter Plot",
+                "Bar Chart",
+                "Pie Chart",
+                "Line Chart",
+                "Correlation Heatmap"
+            ]
+        )
+        numeric_columns = statistics.numeric_columns()
+        categorical_columns = statistics.categorical_columns()
+
+        if chart_type == "Histogram":
+
+            if numeric_columns:
+
+                column = st.selectbox(
+                    "Select numerical column",
+                    numeric_columns
+                )
+
+                fig = visualizer.histogram(column)
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.info(
+                    "No numerical columns available."
+                )
+        elif chart_type == "Box Plot":
+
+            if numeric_columns:
+
+                column = st.selectbox(
+                    "Select numerical column",
+                    numeric_columns
+                )
+
+                fig = visualizer.box_plot(column)
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.info(
+                    "No numerical columns available."
+                )
+        elif chart_type == "Scatter Plot":
+
+            if len(numeric_columns) >= 2:
+
+                x_column = st.selectbox(
+                    "X-axis",
+                    numeric_columns
+                )
+
+                y_column = st.selectbox(
+                    "Y-axis",
+                    numeric_columns,
+                    index=1
+                )
+
+                fig = visualizer.scatter_plot(
+                    x_column,
+                    y_column
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.info(
+                    "You need at least two numerical columns."
+                )
+                categorical_columns = (
+            statistics.categorical_columns()
+        )
+
+        elif chart_type == "Bar Chart":
+
+            if categorical_columns:
+
+                column = st.selectbox(
+                    "Select categorical column",
+                    categorical_columns
+                )
+
+                fig = visualizer.bar_chart(column)
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.info(
+                    "No categorical columns available."
+                )
+        elif chart_type == "Pie Chart":
+
+            if categorical_columns:
+
+                column = st.selectbox(
+                    "Select categorical column",
+                    categorical_columns
+                )
+
+                fig = visualizer.pie_chart(column)
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.info(
+                    "No categorical columns available."
+                )
+        elif chart_type == "Line Chart":
+
+            if numeric_columns:
+
+                x_column = st.selectbox(
+                    "X-axis",
+                    df.columns
+                )
+
+                y_column = st.selectbox(
+                    "Y-axis",
+                    numeric_columns
+                )
+
+                fig = visualizer.line_chart(
+                    x_column,
+                    y_column
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+        elif chart_type == "Correlation Heatmap":
+
+            fig = visualizer.correlation_heatmap()
+
+            if fig:
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.info(
+                    "Not enough numerical data."
+                )
+        recommender = VisualizationRecommender(df)
+        st.subheader("💡 Recommended Visualizations")
+
+        recommendations = recommender.recommend()
+
+        if recommendations:
+
+            for recommendation in recommendations:
+
+                st.write(
+                    f"✓ {recommendation}"
+                )
+
+        else:
+
+            st.info(
+                "No visualization recommendations available."
             )
         # -------------------------
         # Data Cleaning
