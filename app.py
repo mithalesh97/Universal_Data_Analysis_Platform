@@ -9,6 +9,7 @@ from src.statistics import StatisticsEngine
 from src.visualizer import VisualizationEngine
 from src.recommendations import VisualizationRecommender
 from src.feature_intelligence import FeatureIntelligence
+from src.insights import InsightEngine
 
 
 st.set_page_config(
@@ -509,6 +510,40 @@ if uploaded_file is not None:
                     f"{row['Column']} has a low feature-quality "
                     f"score: {row['Quality Score']}/100"
                 )
+        insight_engine = InsightEngine(df)
+        st.header("🧠 Automated Insights")
+
+        insights = insight_engine.generate()
+        if not insights:
+
+            st.info(
+                "No significant insights detected."
+            )
+
+        else:
+
+            for insight in insights:
+
+                if insight["type"] == "warning":
+
+                    st.warning(
+                        f"**{insight['title']}**  \n"
+                        f"{insight['message']}"
+                    )
+
+                elif insight["type"] == "important":
+
+                    st.error(
+                        f"**{insight['title']}**  \n"
+                        f"{insight['message']}"
+                    )
+
+                else:
+
+                    st.info(
+                        f"**{insight['title']}**  \n"
+                        f"{insight['message']}"
+                    )
         # -------------------------
         # Data Cleaning
         # -------------------------
