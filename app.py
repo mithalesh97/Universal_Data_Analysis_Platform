@@ -7,7 +7,7 @@ from src.quality import DataQualityAnalyzer
 from src.cleaner import DataCleaner
 from src.statistics import StatisticsEngine
 from src.visualizer import VisualizationEngine
-from src.recommendations import VisualizationRecommender
+from src.recommendations import RecommendationEngine
 from src.feature_intelligence import FeatureIntelligence
 from src.insights import InsightEngine
 
@@ -447,7 +447,7 @@ if uploaded_file is not None:
                 st.info(
                     "Not enough numerical data."
                 )
-        recommender = VisualizationRecommender(df)
+        recommender = RecommendationEngine(df)
         st.subheader("💡 Recommended Visualizations")
 
         recommendations = recommender.recommend()
